@@ -119,25 +119,34 @@ Codex 桌面客户端在插件详情的技能列表中提供每个 skill 的独�
 
 ## 禅道连接与使用
 
-已在界面中配置禅道 MCP 时，保留现有连接，安装或更新插件后在新会话使用 `zentao-workflow` 即可，无需重新填写凭证。
+`zentao-workflow` 复用宿主已连接的禅道 MCP。已有可用连接时，更新插件后直接在新会话使用即可。首次配置时，在宿主的 MCP 管理界面选择以下一种方式。
 
-尚未连接时，在宿主原生 MCP 管理界面添加服务器。以 Codex 的本地 stdio 表单为例：
+| 接入方式 | 适用场景 | 宿主配置 |
+| --- | --- | --- |
+| Rust 原生程序（本地推荐） | 本机多会话开发，减少 Node 和 npx 进程 | 选择 stdio，启动命令填 `zentao-bugfix-mcp` 可执行文件的绝对路径，参数留空 |
+| npm / npx | 已有 Node.js 20+ 环境，沿用旧版服务 | 选择 stdio，启动命令填 `npx`，将 `--yes` 和 `zentao-bugfix-mcp@0.1.4` 分别填为两个参数 |
+| Streamable HTTP | 多个会话共用已部署的服务 | 填写服务端提供的 MCP URL，例如 `https://mcp.example.com/mcp`。按部署要求配置 MCP Bearer Token |
 
-- 启动命令：`npx`。该服务需要本机 Node.js 20+ 与 npm/npx。
-- 参数：分别添加 `--yes` 与 `zentao-bugfix-mcp@0.1.4`；这是已验证的服务版本示例，插件不固定或管理你的 MCP 版本。
-- 环境变量：按下列用途在界面填写，真实值由客户端保存在本机。
+Rust 预览版 `0.2.0-alpha.1` 可从[对应源码](https://github.com/haokejie/zentao-bugfix-mcp/tree/5e7275561388e0dd87818cafb04dde4aeb317cc9)构建。使用 Rust 1.95 或更高版本，在该版本的源码根目录执行 `cargo build --release --locked`。产物位于 `target/release/zentao-bugfix-mcp`，Windows 下文件名带 `.exe` 后缀。
 
-- `ZENTAO_BASE_URL`：禅道站点根地址；部署在子目录时包含该子目录，不附加 `/api.php/v1`。
-- `ZENTAO_TOKEN`：已有的 REST token；有值时优先使用。
-- `ZENTAO_ACCOUNT` 与 `ZENTAO_PASSWORD`：token 为空时用于认证；仅使用 token 时可删除这两个键。
-- `ZENTAO_ATTACHMENT_DIR`：可选附件保存目录；默认使用系统临时目录下的 `zentao-bugfix-mcp`。
-- `ZENTAO_ALLOW_ALL_REST_WRITE`：通常填 `false`；需要真实写入时按已授权的用途在客户端显式配置。仅提供 Bug 编号或要求分析时保持只读。
+从 npx 切换时，直接修改原连接的启动命令，清空旧参数，保留连接名称和环境变量。原生程序运行时无需 Node.js。
 
-保存后按界面提示重新连接或重启，再新建会话。无法发现 `zentao_*` 工具时，检查原生界面的 MCP 连接状态；安装本插件不会自动安装或连接禅道服务。不要把真实值写进插件源码、安装缓存或共享文档。
+### 认证和权限
 
-连接后先调用 `zentao_health_check` 检查认证，再按需调用 `zentao_get_workflow_guide`。例如：“分析禅道 Bug 1234，先查看截图与附件。”默认不修改 Bug 状态；明确要求修复才在目标业务仓库实施。
+使用**本地 stdio** 时，在宿主的连接设置中填写环境变量。
 
-界面配置方式见 [Codex MCP 文档](https://learn.chatgpt.com/docs/extend/mcp)，服务参数见 [禅道 MCP 文档](https://github.com/haokejie/zentao-bugfix-mcp/tree/main/apps/mcp-stdio)。
+- `ZENTAO_BASE_URL` 填禅道站点根地址。部署在子目录时保留子目录，不附加 `/api.php/v1`。
+- 优先使用 `ZENTAO_TOKEN`。没有 Token 时填写 `ZENTAO_ACCOUNT` 和 `ZENTAO_PASSWORD`。
+- `ZENTAO_ATTACHMENT_DIR` 可指定仓库外的附件目录，默认使用系统临时目录下的 `zentao-bugfix-mcp`。
+- 只读分析时保持各写入开关关闭，包括 `ZENTAO_ALLOW_ALL_REST_WRITE`。即使服务允许写入，回写禅道仍需单独授权。
+
+使用 **Streamable HTTP** 时，禅道地址和账号由服务端管理。客户端使用 MCP 服务的访问令牌，不能用禅道 REST Token 或后台登录密码替代。附件通过服务返回的短期链接下载。
+
+### 验证连接
+
+保存后按宿主提示重新连接，在新会话中调用 `zentao_get_workflow_guide` 读取 `index`，再用 `zentao_health_check` 检查禅道认证。仅发送 `bug#1234` 时默认只读分析。请勿将真实凭据写入插件源码、安装缓存或共享文档。
+
+更多说明见 [Codex MCP 配置](https://learn.chatgpt.com/docs/extend/mcp)、[禅道 stdio 参数](https://github.com/haokejie/zentao-bugfix-mcp/tree/master/apps/mcp-stdio)和 [HTTP 部署说明](https://github.com/haokejie/zentao-bugfix-mcp/blob/master/docs/DEPLOYMENT.md)。
 
 ## 可选：导入个人全局偏好
 
