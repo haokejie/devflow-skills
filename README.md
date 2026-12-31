@@ -37,7 +37,7 @@ codex plugin marketplace add haokejie/devflow-skills
 codex plugin add devflow-skills@haokejie
 ```
 
-安装后新建一个 Codex 任务使用。也可以在插件目录中选择此来源，找到 **开发流程**。**使用这些 skill 无需执行下面的全局偏好导入。** 禅道 skill 另需当前会话已有禅道 MCP 连接。
+安装后新建一个 Codex 任务使用。也可以在插件目录中选择此来源，找到 **开发流程**。**使用这些 skill 无需执行下面的全局偏好导入。** 使用禅道 skill 前，请先[配置禅道 MCP](#禅道连接与使用)。
 
 已将仓库克隆到本地时，也可在仓库根目录执行 `codex plugin marketplace add .`，然后运行相同的安装命令。市场名是 `haokejie`，插件 ID 是 `devflow-skills`。
 
@@ -119,34 +119,40 @@ Codex 桌面客户端在插件详情的技能列表中提供每个 skill 的独�
 
 ## 禅道连接与使用
 
-`zentao-workflow` 复用宿主已连接的禅道 MCP。已有可用连接时，更新插件后直接在新会话使用即可。首次配置时，在宿主的 MCP 管理界面选择以下一种方式。
+`zentao-workflow` 复用 Codex 或 Devin 中已有的禅道 MCP 连接。已有可用连接时，直接在新会话使用即可。首次配置可在本机运行原生程序，或[连接已部署的 HTTP 服务](#连接已部署的-http-服务)。
 
-| 接入方式 | 适用场景 | 宿主配置 |
+### 本地安装（stdio）
+
+从 [GitHub Releases](https://github.com/haokejie/zentao-bugfix-mcp/releases) 下载与**运行 MCP 的电脑**匹配的程序，无需安装 Rust 或 Node.js。下表可直接下载 [v0.2.0-alpha.1 预览版](https://github.com/haokejie/zentao-bugfix-mcp/releases/tag/v0.2.0-alpha.1)。
+
+| 操作系统 | 处理器 | 下载 |
 | --- | --- | --- |
-| Rust 原生程序（本地推荐） | 本机多会话开发，减少 Node 和 npx 进程 | 选择 stdio，启动命令填 `zentao-bugfix-mcp` 可执行文件的绝对路径，参数留空 |
-| npm / npx | 已有 Node.js 20+ 环境，沿用旧版服务 | 选择 stdio，启动命令填 `npx`，将 `--yes` 和 `zentao-bugfix-mcp@0.1.4` 分别填为两个参数 |
-| Streamable HTTP | 多个会话共用已部署的服务 | 填写服务端提供的 MCP URL，例如 `https://mcp.example.com/mcp`。按部署要求配置 MCP Bearer Token |
+| macOS | Apple 芯片（M 系列） | [darwin-arm64.tar.gz](https://github.com/haokejie/zentao-bugfix-mcp/releases/download/v0.2.0-alpha.1/zentao-bugfix-mcp-0.2.0-alpha.1-darwin-arm64.tar.gz) |
+| macOS | Intel | [darwin-x64.tar.gz](https://github.com/haokejie/zentao-bugfix-mcp/releases/download/v0.2.0-alpha.1/zentao-bugfix-mcp-0.2.0-alpha.1-darwin-x64.tar.gz) |
+| Windows | x64（Intel 或 AMD） | [win32-x64.zip](https://github.com/haokejie/zentao-bugfix-mcp/releases/download/v0.2.0-alpha.1/zentao-bugfix-mcp-0.2.0-alpha.1-win32-x64.zip) |
+| Linux（glibc） | x86_64 | [linux-x64.tar.gz](https://github.com/haokejie/zentao-bugfix-mcp/releases/download/v0.2.0-alpha.1/zentao-bugfix-mcp-0.2.0-alpha.1-linux-x64.tar.gz) |
+| Linux（glibc） | ARM64（aarch64） | [linux-arm64.tar.gz](https://github.com/haokejie/zentao-bugfix-mcp/releases/download/v0.2.0-alpha.1/zentao-bugfix-mcp-0.2.0-alpha.1-linux-arm64.tar.gz) |
 
-Rust 预览版 `0.2.0-alpha.1` 可从[对应源码](https://github.com/haokejie/zentao-bugfix-mcp/tree/5e7275561388e0dd87818cafb04dde4aeb317cc9)构建。使用 Rust 1.95 或更高版本，在该版本的源码根目录执行 `cargo build --release --locked`。产物位于 `target/release/zentao-bugfix-mcp`，Windows 下文件名带 `.exe` 后缀。
+1. 对照 [SHA256SUMS](https://github.com/haokejie/zentao-bugfix-mcp/releases/download/v0.2.0-alpha.1/SHA256SUMS) 核对压缩包，解压后将程序放在固定目录。
+2. 在宿主的 MCP 管理界面选择 **stdio**。启动命令填写 `zentao-bugfix-mcp` 的绝对路径，Windows 下文件名为 `zentao-bugfix-mcp.exe`。参数留空。
+3. 在同一连接中填写下方环境变量。**从 npx 迁移时**，直接编辑原连接，替换启动命令并清空旧参数，保留连接名和环境变量。
 
-从 npx 切换时，直接修改原连接的启动命令，清空旧参数，保留连接名称和环境变量。原生程序运行时无需 Node.js。
-
-### 认证和权限
-
-使用**本地 stdio** 时，在宿主的连接设置中填写环境变量。
+#### 本地连接的环境变量
 
 - `ZENTAO_BASE_URL` 填禅道站点根地址。部署在子目录时保留子目录，不附加 `/api.php/v1`。
 - 优先使用 `ZENTAO_TOKEN`。没有 Token 时填写 `ZENTAO_ACCOUNT` 和 `ZENTAO_PASSWORD`。
 - `ZENTAO_ATTACHMENT_DIR` 可指定仓库外的附件目录，默认使用系统临时目录下的 `zentao-bugfix-mcp`。
 - 只读分析时保持各写入开关关闭，包括 `ZENTAO_ALLOW_ALL_REST_WRITE`。即使服务允许写入，回写禅道仍需单独授权。
 
-使用 **Streamable HTTP** 时，禅道地址和账号由服务端管理。客户端使用 MCP 服务的访问令牌，不能用禅道 REST Token 或后台登录密码替代。附件通过服务返回的短期链接下载。
+### 连接已部署的 HTTP 服务
+
+如果团队已部署禅道 MCP，可跳过本地下载。在宿主中选择 **Streamable HTTP**，填写服务端提供的 MCP URL（例如 `https://mcp.example.com/mcp`），按部署要求配置 MCP Bearer Token。禅道地址和账号由服务端管理。客户端使用 MCP 服务的访问令牌，不能用禅道 REST Token 或后台登录密码替代。附件通过服务返回的短期链接下载。
 
 ### 验证连接
 
-保存后按宿主提示重新连接，在新会话中调用 `zentao_get_workflow_guide` 读取 `index`，再用 `zentao_health_check` 检查禅道认证。仅发送 `bug#1234` 时默认只读分析。请勿将真实凭据写入插件源码、安装缓存或共享文档。
+保存并重新连接后，在新会话中调用 `zentao_get_workflow_guide` 读取 `index`。这一步只验证 MCP 连接，无需访问禅道。能访问禅道站点后，再用 `zentao_health_check` 检查认证。仅发送 `bug#1234` 时默认只读分析。请勿将真实凭据写入插件源码、安装缓存或共享文档。
 
-更多说明见 [Codex MCP 配置](https://learn.chatgpt.com/docs/extend/mcp)、[禅道 stdio 参数](https://github.com/haokejie/zentao-bugfix-mcp/tree/master/apps/mcp-stdio)和 [HTTP 部署说明](https://github.com/haokejie/zentao-bugfix-mcp/blob/master/docs/DEPLOYMENT.md)。
+更多说明见 [Codex MCP 配置](https://learn.chatgpt.com/docs/extend/mcp)、[禅道 MCP 环境变量](https://github.com/haokejie/zentao-bugfix-mcp/blob/v0.2.0-alpha.1/README.md#环境变量)和 [HTTP 部署说明](https://github.com/haokejie/zentao-bugfix-mcp/blob/v0.2.0-alpha.1/docs/DEPLOYMENT.md)。
 
 ## 可选：导入个人全局偏好
 
